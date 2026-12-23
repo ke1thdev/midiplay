@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MIDI Player – Play MIDI Files with Lyrics</title>
+  <meta name="description" content="Play MIDI files in your browser with synchronized lyrics, a note overview, and simple playback controls. Files stay on your device.">
+  <meta name="author" content="ke1th.dev">
+  <meta name="application-name" content="MIDI Player">
+  <meta name="robots" content="index, follow">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f5f3ee" id="themeColor">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MIDI Player">
+  <meta property="og:title" content="MIDI Player – Play MIDI Files with Lyrics">
+  <meta property="og:description" content="Play MIDI files in your browser with synchronized lyrics, a note overview, and simple playback controls.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="MIDI Player – Play MIDI Files with Lyrics">
+  <meta name="twitter:description" content="A lightweight browser MIDI player with synchronized lyrics and playback controls.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./midi.js"></script>
+  <script defer src="./synth.js"></script>
+  <script defer src="./player.js"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "MIDI Player",
+    "description": "A browser MIDI player with synchronized lyrics and a note overview.",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Any",
+    "author": { "@type": "Person", "name": "ke1th.dev" }
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 26" fill="none">
+            <rect x="1" y="1" width="30" height="24" rx="3" stroke="currentColor" stroke-width="2"/>
+            <path d="M7 2v13h4V2m3 0v13h4V2m3 0v13h4V2" fill="currentColor"/>
+            <path d="M11 15v9m5-9v9m5-9v9" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </span>
+        <span>MIDI Player</span>
+      </div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Dark mode" aria-pressed="false" title="Switch to dark theme">
+        <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/>
+        </svg>
+        <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-heading">
+      <h1>Playback</h1>
+      <p>Play MIDI files and follow the lyrics in sync.</p>
+    </div>
+
+    <div class="workspace">
+      <section class="panel player-panel" aria-label="MIDI player">
+        <div class="file-section" id="drop">
+          <div class="file-art" aria-hidden="true">
+            <svg viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2h13l7 7v25H6zM19 2v8h7"/>
+              <path d="M10 22v4m4-8v12m4-10v8m4-5v3"/>
+            </svg>
+          </div>
+          <div class="file-details">
+            <p class="file-label">MIDI file</p>
+            <h2 class="file-name" id="songTitle" aria-live="polite">No file loaded</h2>
+            <p class="file-meta" id="songMeta">Drop a .mid or .midi file here.</p>
+          </div>
+          <button class="secondary choose-button" id="choose" type="button">Choose file</button>
+          <input id="file" type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden>
+          <p class="error" id="error" role="alert" hidden></p>
+        </div>
+
+        <div class="playback-section">
+          <div class="section-heading overview-heading">
+            <h2>Note overview</h2>
+            <span class="small" id="overviewHint">Pitch over time</span>
+          </div>
+          <div class="overview" id="overview">
+            <canvas id="notes" aria-hidden="true"></canvas>
+            <span class="overview-empty" id="overviewEmpty">Notes appear when a file is loaded</span>
+            <span class="playhead" id="playhead" hidden></span>
+          </div>
+
+          <div class="seek-wrap">
+            <div class="seek-track" aria-hidden="true"><span id="seekFill"></span></div>
+            <label class="sr-only" for="seek">Playback position</label>
+            <input class="seek" id="seek" type="range" min="0" max="1" step=".01" value="0" disabled>
+          </div>
+          <div class="time-row"><span id="elapsed">0:00</span><span id="total">0:00</span></div>
+
+          <div class="transport">
+            <div class="transport-buttons">
+              <button id="play" class="primary" type="button" disabled>
+                <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15L20 12z"/></svg>
+                <svg class="pause-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+                <span id="playLabel">Play</span>
+              </button>
+              <button id="restart" class="icon-button" type="button" aria-label="Restart playback" title="Restart" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 11a8 8 0 1 1 2.4 6.1M4 5v6h6"/>
+                </svg>
+              </button>
+            </div>
+            <label class="volume" for="volume">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>
+              </svg>
+              <span class="sr-only">Volume</span>
+              <input id="volume" type="range" min="0" max="1" step=".01" value=".65">
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel lyrics-panel" aria-label="Lyrics">
+        <div class="lyrics-header">
+          <h2>Lyrics</h2>
+          <span class="small" id="lyricBadge">No file</span>
+        </div>
+        <div class="lyrics-body" id="lyrics" tabindex="0">
+          <div class="lyrics-placeholder">
+            <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+              <path d="M8 11h24M8 19h19M8 27h13"/>
+            </svg>
+            <p>Lyrics will appear here</p>
+            <span>Load a MIDI file with embedded lyrics.</span>
+          </div>
+        </div>
+        <div class="lyrics-footer" id="lyricFoot">Timed lyrics from the MIDI file</div>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <p>Files stay on your device. Sound is generated in your browser.</p>
+      <p>By <span>ke1th.dev</span></p>
+    </footer>
+    <noscript><p class="error">JavaScript is required for MIDI playback.</p></noscript>
+  </main>
+</body>
+</html>
+
